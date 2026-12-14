@@ -1,0 +1,167 @@
+﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">
+
+    <!-- App & Tray -->
+    <sys:String x:Key="Loc_AppTitle">NetDiskWatch — Download &amp; Disk Monitor</sys:String>
+    <sys:String x:Key="Loc_TrayOpen">Open Window</sys:String>
+    <sys:String x:Key="Loc_TrayPause">Pause</sys:String>
+    <sys:String x:Key="Loc_TrayResume">Resume</sys:String>
+    <sys:String x:Key="Loc_TrayExit">Exit</sys:String>
+    <sys:String x:Key="Loc_TrayTooltipPaused">NetDiskWatch: paused</sys:String>
+    <sys:String x:Key="Loc_TrayTooltipToday">NetDiskWatch: today {0}</sys:String>
+
+    <!-- MainWindow Top Bar -->
+    <sys:String x:Key="Loc_Period">Period:</sys:String>
+    <sys:String x:Key="Loc_PeriodHour">Last hour</sys:String>
+    <sys:String x:Key="Loc_PeriodToday">Today</sys:String>
+    <sys:String x:Key="Loc_Period24h">24 hours</sys:String>
+    <sys:String x:Key="Loc_Period7d">7 days</sys:String>
+    <sys:String x:Key="Loc_Period30d">30 days</sys:String>
+    <sys:String x:Key="Loc_PeriodCustom">Custom range</sys:String>
+    <sys:String x:Key="Loc_From">From:</sys:String>
+    <sys:String x:Key="Loc_To">To:</sys:String>
+    <sys:String x:Key="Loc_Threshold">Min size:</sys:String>
+    <sys:String x:Key="Loc_ThresholdAll">All</sys:String>
+    <sys:String x:Key="Loc_Threshold100K">&gt; 100 KB</sys:String>
+    <sys:String x:Key="Loc_Threshold500K">&gt; 500 KB</sys:String>
+    <sys:String x:Key="Loc_Threshold1M">&gt; 1 MB</sys:String>
+    <sys:String x:Key="Loc_Threshold5M">&gt; 5 MB</sys:String>
+    <sys:String x:Key="Loc_Threshold20M">&gt; 20 MB</sys:String>
+    <sys:String x:Key="Loc_Threshold100M">&gt; 100 MB</sys:String>
+    <sys:String x:Key="Loc_Search">Search:</sys:String>
+    <sys:String x:Key="Loc_SearchTip">Program name, publisher, user, domain, protocol, file path, or task</sys:String>
+    <sys:String x:Key="Loc_HideBrowsers">Hide browsers</sys:String>
+    <sys:String x:Key="Loc_View">View:</sys:String>
+    <sys:String x:Key="Loc_ViewSummary">Summary by App</sys:String>
+    <sys:String x:Key="Loc_ViewEvents">Detailed Timeline</sys:String>
+    <sys:String x:Key="Loc_SourceFilter">Trigger:</sys:String>
+    <sys:String x:Key="Loc_SourceAll">All triggers</sys:String>
+    <sys:String x:Key="Loc_AutoRefresh">Auto-refresh list</sys:String>
+    <sys:String x:Key="Loc_AutoRefreshTip">Uncheck to freeze the table while inspecting rows (background DB logging continues)</sys:String>
+    <sys:String x:Key="Loc_Refresh">Refresh</sys:String>
+    <sys:String x:Key="Loc_ThemeLightTip">Light theme</sys:String>
+    <sys:String x:Key="Loc_ThemeDarkTip">Dark theme</sys:String>
+    <sys:String x:Key="Loc_ThemeSystemTip">Follow Windows theme</sys:String>
+
+    <!-- Histogram -->
+    <sys:String x:Key="Loc_HistogramAll">Download Histogram — period total: {0}</sys:String>
+    <sys:String x:Key="Loc_HistogramBucket">Histogram — selected {0}–{1} ({2})</sys:String>
+    <sys:String x:Key="Loc_ClearBucket">Clear bar filter</sys:String>
+    <sys:String x:Key="Loc_HistTipDownloaded">Downloaded</sys:String>
+    <sys:String x:Key="Loc_HistTipTop">Top app</sys:String>
+
+    <!-- Columns -->
+    <sys:String x:Key="Loc_ColProgram">Program (Publisher)</sys:String>
+    <sys:String x:Key="Loc_ColSource">Trigger</sys:String>
+    <sys:String x:Key="Loc_ColProtocols">Protocols</sys:String>
+    <sys:String x:Key="Loc_ColDownloaded">Downloaded</sys:String>
+    <sys:String x:Key="Loc_ColWritten">Disk Write</sys:String>
+    <sys:String x:Key="Loc_ColEvents">Events</sys:String>
+    <sys:String x:Key="Loc_ColLastSeen">Last Activity</sys:String>
+    <sys:String x:Key="Loc_ColDateTime">Date &amp; Time</sys:String>
+    <sys:String x:Key="Loc_ColDomains">Domains / IP</sys:String>
+    <sys:String x:Key="Loc_ColFiles">Written Files</sys:String>
+    <sys:String x:Key="Loc_ColHost">Domain / IP</sys:String>
+    <sys:String x:Key="Loc_ColProtocol">Protocol</sys:String>
+
+    <!-- Context Menu -->
+    <sys:String x:Key="Loc_CtxExclude">Ignore this program (add to exclusions)</sys:String>
+    <sys:String x:Key="Loc_CtxOpenExe">Process folder</sys:String>
+    <sys:String x:Key="Loc_CtxCheckSha256">Check SHA-256</sys:String>
+    <sys:String x:Key="Loc_CtxKaspersky">Kaspersky OpenTIP (copy hash)</sys:String>
+    <sys:String x:Key="Loc_CtxCopySha256">Copy SHA-256</sys:String>
+    <sys:String x:Key="Loc_CtxSearchOnline">Search online</sys:String>
+    <sys:String x:Key="Loc_CtxCopy">Copy full report</sys:String>
+
+    <!-- Bottom Details -->
+    <sys:String x:Key="Loc_DetailHostsTitle">Traffic by Domain &amp; Protocol:</sys:String>
+    <sys:String x:Key="Loc_DetailSource">Trigger:</sys:String>
+    <sys:String x:Key="Loc_DetailExe">Process:</sys:String>
+    <sys:String x:Key="Loc_DetailParent">Parent:</sys:String>
+    <sys:String x:Key="Loc_DetailCmd">Command:</sys:String>
+    <sys:String x:Key="Loc_DetailFilesTitle">Files written to disk:</sys:String>
+    <sys:String x:Key="Loc_DetailBitsTitle">BITS Service (URL &amp; Client):</sys:String>
+    <sys:String x:Key="Loc_NoFiles">(no disk writes recorded)</sys:String>
+    <sys:String x:Key="Loc_NoBits">(no active BITS jobs)</sys:String>
+    <sys:String x:Key="Loc_BtnOpenExe">Process folder</sys:String>
+    <sys:String x:Key="Loc_BtnOpenFile">Output folder</sys:String>
+    <sys:String x:Key="Loc_TipOpenFile">Open the folder where the process wrote files to disk</sys:String>
+    <sys:String x:Key="Loc_BtnTasks">Task Scheduler</sys:String>
+    <sys:String x:Key="Loc_BtnServices">Services</sys:String>
+    <sys:String x:Key="Loc_BtnExclude">Exclude</sys:String>
+    <sys:String x:Key="Loc_BtnCopy">Copy report</sys:String>
+    <sys:String x:Key="Loc_BtnSettings">Settings</sys:String>
+
+    <!-- Status & Units & Badges -->
+    <sys:String x:Key="Loc_StatusFormat">Monitor: {0} | Theme: {1} | Feeds: {2:N0} | Today: {3} | DB: {4} ({5})</sys:String>
+    <sys:String x:Key="Loc_StateActive">Active</sys:String>
+    <sys:String x:Key="Loc_StateFrozen">Active (list frozen)</sys:String>
+    <sys:String x:Key="Loc_StatePaused">PAUSED</sys:String>
+    <sys:String x:Key="Loc_ThemeFluent">Fluent Win11</sys:String>
+    <sys:String x:Key="Loc_ThemeClassic">Classic</sys:String>
+    <sys:String x:Key="Loc_SrcService">Service</sys:String>
+    <sys:String x:Key="Loc_SrcTask">Scheduler</sys:String>
+    <sys:String x:Key="Loc_SrcAutorun">Autorun</sys:String>
+    <sys:String x:Key="Loc_SrcManual">Manual</sys:String>
+    <sys:String x:Key="Loc_UnitB">B</sys:String>
+    <sys:String x:Key="Loc_UnitKB">KB</sys:String>
+    <sys:String x:Key="Loc_UnitMB">MB</sys:String>
+    <sys:String x:Key="Loc_UnitGB">GB</sys:String>
+
+    <!-- Settings -->
+    <sys:String x:Key="Loc_SettingsTitle">NetDiskWatch Settings</sys:String>
+    <sys:String x:Key="Loc_SetAppearance">Appearance &amp; Startup</sys:String>
+    <sys:String x:Key="Loc_SetLanguage">Interface language:</sys:String>
+    <sys:String x:Key="Loc_LangAuto">Auto (Windows language)</sys:String>
+    <sys:String x:Key="Loc_SetTheme">Theme:</sys:String>
+    <sys:String x:Key="Loc_ThemeSystem">System (Windows 11 Fluent)</sys:String>
+    <sys:String x:Key="Loc_ThemeLight">Light (Windows 11 Fluent)</sys:String>
+    <sys:String x:Key="Loc_ThemeDark">Dark (Windows 11 Fluent)</sys:String>
+    <sys:String x:Key="Loc_ThemeClassicOpt">Classic (no Fluent, compatibility)</sys:String>
+    <sys:String x:Key="Loc_SetAutostart">Start automatically at Windows logon (minimized to tray, no UAC prompt)</sys:String>
+    <sys:String x:Key="Loc_SetStartMin">Start minimized to tray on manual launch</sys:String>
+    <sys:String x:Key="Loc_SetFeedsTitle">Threat Feeds &amp; Notifications</sys:String>
+    <sys:String x:Key="Loc_SetThreatAlerts">Show slide-in alert when traffic matches a feed</sys:String>
+    <sys:String x:Key="Loc_SetLargeAlert1">Alert on background download over</sys:String>
+    <sys:String x:Key="Loc_SetLargeAlert2">MB in 5 minutes (excluding browsers)</sys:String>
+    <sys:String x:Key="Loc_FeedColEn">On</sys:String>
+    <sys:String x:Key="Loc_FeedColName">Name</sys:String>
+    <sys:String x:Key="Loc_FeedColColor">Highlight</sys:String>
+    <sys:String x:Key="Loc_FeedColStatus">Status</sys:String>
+    <sys:String x:Key="Loc_FeedColUrl">URL or local file path</sys:String>
+    <sys:String x:Key="Loc_ColorRed">Pink</sys:String>
+    <sys:String x:Key="Loc_ColorYellow">Yellow</sys:String>
+    <sys:String x:Key="Loc_ColorOrange">Orange</sys:String>
+    <sys:String x:Key="Loc_ColorPurple">Purple</sys:String>
+    <sys:String x:Key="Loc_BtnAdd">Add</sys:String>
+    <sys:String x:Key="Loc_BtnDelete">Delete</sys:String>
+    <sys:String x:Key="Loc_BtnRemoveSelected">Remove selected</sys:String>
+    <sys:String x:Key="Loc_BtnUpdateFeeds">Update feeds now</sys:String>
+    <sys:String x:Key="Loc_Updating">Updating...</sys:String>
+    <sys:String x:Key="Loc_SetExclusionsTitle">Traffic Filtering &amp; Exclusions</sys:String>
+    <sys:String x:Key="Loc_SetMinRecord">Minimum size to save in DB:</sys:String>
+    <sys:String x:Key="Loc_Min16K">16 KB (maximum detail)</sys:String>
+    <sys:String x:Key="Loc_Min64K">64 KB (balanced)</sys:String>
+    <sys:String x:Key="Loc_Min256K">256 KB (less noise)</sys:String>
+    <sys:String x:Key="Loc_Min1M">1 MB (large downloads only)</sys:String>
+    <sys:String x:Key="Loc_SetExclDesc">Do not track or log the following programs:</sys:String>
+    <sys:String x:Key="Loc_SetDbTitle">Database, Compression &amp; Cleanup</sys:String>
+    <sys:String x:Key="Loc_SetCompress1">Auto-compress records older than</sys:String>
+    <sys:String x:Key="Loc_SetCompress2">days (merge by hour)</sys:String>
+    <sys:String x:Key="Loc_SetDelete1">Auto-delete records older than</sys:String>
+    <sys:String x:Key="Loc_SetDelete2">days</sys:String>
+    <sys:String x:Key="Loc_BtnCompressNow">Compress &amp; clean now</sys:String>
+    <sys:String x:Key="Loc_BtnClearDb">Clear entire DB</sys:String>
+    <sys:String x:Key="Loc_BtnSupport">Support on Boosty</sys:String>
+    <sys:String x:Key="Loc_TipSupport">Open author's support / donation page in browser</sys:String>
+    <sys:String x:Key="Loc_BtnSave">Save</sys:String>
+    <sys:String x:Key="Loc_BtnCancel">Cancel</sys:String>
+
+    <!-- Toast & Messages -->
+    <sys:String x:Key="Loc_ToastHint">Click to open NetDiskWatch</sys:String>
+    <sys:String x:Key="Loc_ToastThreat">WARNING: Flagged address detected!</sys:String>
+    <sys:String x:Key="Loc_ToastTelemetry">Ad / Telemetry address detected</sys:String>
+    <sys:String x:Key="Loc_ToastLargeTitle">Large background download</sys:String>
+    <sys:String x:Key="Loc_ToastLargeMsg">{0} downloaded {1} in under 5 minutes.</sys:String>
+</ResourceDictionary>

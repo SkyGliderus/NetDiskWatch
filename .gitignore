@@ -1,0 +1,11 @@
+.vs/
+bin/
+obj/
+publish/
+*.user
+*.suo
+*.db
+*.db-wal
+*.db-shm
+*.log
+*.zip

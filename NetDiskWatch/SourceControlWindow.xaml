@@ -1,0 +1,87 @@
+﻿<Window x:Class="NetDiskWatch.SourceControlWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Source Control"
+        Width="600" Height="450"
+        MinWidth="520" MinHeight="380"
+        ResizeMode="CanResize"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource AppWindowBg}"
+        Foreground="{DynamicResource AppTextPrimary}">
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Выбор цели, если к процессу привязано несколько задач/служб -->
+        <Border Grid.Row="0" Background="{DynamicResource AppCardBg}" BorderBrush="{DynamicResource AppCardBorder}"
+                BorderThickness="1" CornerRadius="6" Padding="10" Margin="0,0,0,10">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="135"/>
+                    <ColumnDefinition Width="*"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock x:Name="TargetLabelText" Text="Объект:" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                <ComboBox x:Name="TargetsCombo" Grid.Column="1" DisplayMemberPath="DisplayTitle"
+                          SelectionChanged="TargetsCombo_SelectionChanged"/>
+            </Grid>
+        </Border>
+
+        <!-- Информация и управление -->
+        <Border Grid.Row="1" Background="{DynamicResource AppCardBg}" BorderBrush="{DynamicResource AppCardBorder}"
+                BorderThickness="1" CornerRadius="6" Padding="12">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Предупреждение для системных служб -->
+                <Border x:Name="SystemWarningBanner" Grid.Row="0" Visibility="Collapsed"
+                        Background="{DynamicResource ThreatYellowBg}" BorderBrush="#D4A72C"
+                        BorderThickness="1" CornerRadius="4" Padding="8" Margin="0,0,0,10">
+                    <TextBlock x:Name="SystemWarningText" TextWrapping="Wrap" FontSize="11.5"/>
+                </Border>
+
+                <!-- Детали объекта -->
+                <TextBox x:Name="DetailsBox" Grid.Row="1" IsReadOnly="True" TextWrapping="Wrap"
+                         VerticalScrollBarVisibility="Auto"
+                         Background="{DynamicResource AppSubPanelBg}" BorderBrush="{DynamicResource AppCardBorder}"
+                         Foreground="{DynamicResource AppTextPrimary}"
+                         Padding="8,6" FontFamily="Consolas" FontSize="11.5" Margin="0,0,0,10"/>
+
+                <!-- Панель управления Задачей Планировщика -->
+                <StackPanel x:Name="TaskControlsPanel" Grid.Row="2" Orientation="Horizontal" Visibility="Collapsed">
+                    <Button x:Name="ToggleTaskBtn" Content="Отключить задачу" Padding="12,5" Click="ToggleTask_Click" Margin="0,0,8,0"/>
+                    <Button x:Name="OpenNativeTaskBtn" Content="Открыть Планировщик (путь в буфер)" Padding="10,5" Click="OpenNativeSnapin_Click"/>
+                </StackPanel>
+
+                <!-- Панель управления Службой Windows -->
+                <WrapPanel x:Name="ServiceControlsPanel" Grid.Row="2" Visibility="Collapsed" VerticalAlignment="Center">
+                    <Button x:Name="StartStopServiceBtn" Content="Остановить" Padding="12,5" Click="StartStopService_Click" Margin="0,0,10,4"/>
+                    <TextBlock x:Name="StartModeLabel" Text="Тип запуска:" VerticalAlignment="Center" Margin="0,0,6,4"/>
+                    <ComboBox x:Name="ServiceStartModeCombo" Width="135" Margin="0,0,6,4">
+                        <ComboBoxItem Content="Авто" Tag="Automatic"/>
+                        <ComboBoxItem Content="Вручную" Tag="Manual"/>
+                        <ComboBoxItem Content="Отключена" Tag="Disabled"/>
+                    </ComboBox>
+                    <Button x:Name="ApplyStartModeBtn" Content="Применить" Padding="10,5" Click="ApplyServiceMode_Click" Margin="0,0,8,4"/>
+                    <Button x:Name="OpenNativeServiceBtn" Content="Открыть Службы (имя в буфер)" Padding="10,5" Click="OpenNativeSnapin_Click" Margin="0,0,0,4"/>
+                </WrapPanel>
+
+                <!-- Панель управления Автозагрузкой -->
+                <StackPanel x:Name="AutorunControlsPanel" Grid.Row="2" Orientation="Horizontal" Visibility="Collapsed">
+                    <Button x:Name="OpenAutorunLocationBtn" Content="Открыть в Редакторе реестра" Padding="12,5" Click="OpenAutorun_Click"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Button x:Name="CloseBtn" Grid.Row="2" Content="Закрыть" Width="95" Padding="8,5"
+                HorizontalAlignment="Right" IsCancel="True" Margin="0,10,0,0"/>
+    </Grid>
+</Window>
