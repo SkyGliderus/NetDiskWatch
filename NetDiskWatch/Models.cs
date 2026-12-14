@@ -145,8 +145,9 @@ public sealed class ActivityRecord
     public string DisplayApp => string.IsNullOrWhiteSpace(Publisher) ? ProcessName : $"{ProcessName} ({Publisher})";
     public string SourceIcon => SourceBadgeHelper.GetIcon(SourceType);
     public string SourceShort => SourceBadgeHelper.GetShortLabel(SourceType);
+    public string AttributionDisplay => AttributionFormatter.Localize(AttributionDetails);
     public string EndpointsLine => ByteFormatter.ToSingleLine(Endpoints);
-    public string WrittenFilesLine => ByteFormatter.ToSingleLine(WrittenFiles);
+    public string WrittenFilesLine => ByteFormatter.ToSingleLine(AttributionFormatter.LocalizeFileUnits(WrittenFiles));
 
     public List<EndpointStat> ParsedEndpoints => EndpointSerializer.Deserialize(EndpointsJson, Endpoints);
 }
@@ -180,6 +181,7 @@ public sealed class ProcessSummaryRow
     public string DisplayApp => string.IsNullOrWhiteSpace(Publisher) ? ProcessName : $"{ProcessName} ({Publisher})";
     public string SourceIcon => SourceBadgeHelper.GetIcon(SourceType);
     public string SourceShort => SourceBadgeHelper.GetShortLabel(SourceType);
+    public string AttributionDisplay => AttributionFormatter.Localize(AttributionDetails);
     public string EndpointsLine => ByteFormatter.ToSingleLine(Endpoints);
 }
 
@@ -196,6 +198,58 @@ public sealed class HistogramBucket
     public string TooltipText =>
         $"{StartLocal:dd.MM HH:mm} – {EndLocal:HH:mm}\n{Loc.Get("Loc_HistTipDownloaded")}: {ByteFormatter.Format(TotalBytes)}" +
         (string.IsNullOrWhiteSpace(TopProcess) ? "" : $"\n{Loc.Get("Loc_HistTipTop")}: {TopProcess}");
+}
+
+public static class AttributionFormatter
+{
+    public const string LegacyManualMarker =
+        "[ИСТОЧНИК] Не найдено в службах, планировщике и автозагрузке (запущено вручную или внутренним механизмом программы).";
+
+    public static string Localize(string? raw)
+    {
+        if (string.IsNullOrWhiteSpace(raw)) return "";
+
+        if (raw.Trim() == LegacyManualMarker)
+        {
+            return Loc.IsRussian
+                ? "[ВРУЧНУЮ] Внутренний запуск (в службах, планировщике и автозагрузке не найдено)"
+                : "[MANUAL] Internal launch (no service, scheduled task, or autorun found)";
+        }
+
+        if (Loc.IsRussian) return raw;
+
+        return raw
+            .Replace("[BITS-Заказчик]", "[BITS-Client]")
+            .Replace("[СЛУЖБА]", "[SERVICE]")
+            .Replace("| Тип запуска:", "| Start:")
+            .Replace("| Реестр:", "| Registry:")
+            .Replace("[ПЛАНИРОВЩИК]", "[SCHEDULER]")
+            .Replace("(Вкл, триггер:", "(Enabled, trigger:")
+            .Replace("(Откл, триггер:", "(Disabled, trigger:")
+            .Replace("Без триггера", "No trigger")
+            .Replace("[АВТОЗАГРУЗКА]", "[AUTORUN]")
+            .Replace("Папка Автозагрузка (User)", "Startup folder (User)")
+            .Replace("Папка Автозагрузка (All Users)", "Startup folder (All Users)")
+            .Replace(LegacyManualMarker, "[MANUAL] Internal launch(no service, scheduled task, or autorun found)");
+    }
+
+    public static string LocalizeFileUnits(string? files)
+    {
+        if (string.IsNullOrWhiteSpace(files)) return "";
+        if (Loc.IsRussian)
+        {
+            return files
+                .Replace(" B)", " Б)")
+                .Replace(" KB)", " КБ)")
+                .Replace(" MB)", " МБ)")
+                .Replace(" GB)", " ГБ)");
+        }
+        return files
+            .Replace(" Б)", " B)")
+            .Replace(" КБ)", " KB)")
+            .Replace(" МБ)", " MB)")
+            .Replace(" ГБ)", " GB)");
+    }
 }
 
 public static class ThreatColorPriority

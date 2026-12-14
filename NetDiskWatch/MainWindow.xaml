@@ -206,7 +206,7 @@
                 </ContextMenu>
 
                 <DataTemplate x:Key="TriggerCellTemplate">
-                    <StackPanel Orientation="Horizontal" ToolTip="{Binding AttributionDetails}"
+                    <StackPanel Orientation="Horizontal" ToolTip="{Binding AttributionDisplay}"
                                 VerticalAlignment="Center" Margin="4,0" Background="Transparent">
                         <Path Width="13" Height="13" Stretch="Uniform" Margin="0,0,6,0" VerticalAlignment="Center">
                             <Path.Style>
@@ -271,8 +271,8 @@
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Program" Binding="{Binding DisplayApp}" Width="225" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTemplateColumn Header="Trigger" Width="118" CellTemplate="{StaticResource TriggerCellTemplate}"/>
-                    <DataGridTextColumn Header="Protocols" Binding="{Binding Protocols}" Width="160" ElementStyle="{StaticResource CenterCellText}"/>
-                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedFormatted}" Width="90" ElementStyle="{StaticResource CenterCellText}"/>
+                    <DataGridTextColumn Header="Protocols" Binding="{Binding Protocols}" Width="155" ElementStyle="{StaticResource CenterCellText}"/>
+                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedFormatted}" Width="96" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Disk Write" Binding="{Binding WrittenFormatted}" Width="90" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Events" Binding="{Binding EventsCount}" Width="82" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Last Activity" Binding="{Binding TimeFormatted}" Width="140" ElementStyle="{StaticResource CenterCellText}"/>
@@ -290,10 +290,10 @@
                       SelectionChanged="Grid_SelectionChanged">
                 <DataGrid.Columns>
                     <DataGridTextColumn Header="Date &amp; Time" Binding="{Binding TimeFormatted}" Width="140" ElementStyle="{StaticResource CenterCellText}"/>
-                    <DataGridTextColumn Header="Program" Binding="{Binding DisplayApp}" Width="205" ElementStyle="{StaticResource CenterCellText}"/>
+                    <DataGridTextColumn Header="Program" Binding="{Binding DisplayApp}" Width="200" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTemplateColumn Header="Trigger" Width="118" CellTemplate="{StaticResource TriggerCellTemplate}"/>
-                    <DataGridTextColumn Header="Protocols" Binding="{Binding Protocols}" Width="150" ElementStyle="{StaticResource CenterCellText}"/>
-                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedFormatted}" Width="88" ElementStyle="{StaticResource CenterCellText}"/>
+                    <DataGridTextColumn Header="Protocols" Binding="{Binding Protocols}" Width="145" ElementStyle="{StaticResource CenterCellText}"/>
+                    <DataGridTextColumn Header="Downloaded" Binding="{Binding DownloadedFormatted}" Width="96" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Disk Write" Binding="{Binding WrittenFormatted}" Width="88" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Domains / IP" Binding="{Binding EndpointsLine}" Width="210" ElementStyle="{StaticResource CenterCellText}"/>
                     <DataGridTextColumn Header="Written Files" Binding="{Binding WrittenFilesLine}" Width="*" ElementStyle="{StaticResource CenterCellText}"/>
@@ -359,8 +359,8 @@
                         </DataGrid.RowStyle>
                         <DataGrid.Columns>
                             <DataGridTextColumn Header="Domain / IP" Binding="{Binding DisplayHost}" Width="*" ElementStyle="{StaticResource CenterCellText}"/>
-                            <DataGridTextColumn Header="Protocol" Binding="{Binding Protocol}" Width="140" ElementStyle="{StaticResource CenterCellText}"/>
-                            <DataGridTextColumn Header="Downloaded" Binding="{Binding BytesFormatted}" Width="90" ElementStyle="{StaticResource CenterCellText}"/>
+                            <DataGridTextColumn Header="Protocol" Binding="{Binding Protocol}" Width="135" ElementStyle="{StaticResource CenterCellText}"/>
+                            <DataGridTextColumn Header="Downloaded" Binding="{Binding BytesFormatted}" Width="102" ElementStyle="{StaticResource CenterCellText}"/>
                         </DataGrid.Columns>
                     </DataGrid>
 

@@ -461,15 +461,18 @@ public partial class MainWindow : Window
         string threatDetails,
         string processUser)
     {
+        var localizedAttr = AttributionFormatter.Localize(attribution);
+        var localizedFiles = AttributionFormatter.LocalizeFileUnits(files);
+
         DetailHostsGrid.ItemsSource = hosts;
-        DetailSourceBox.Text = ByteFormatter.ToSingleLine(attribution);
-        DetailSourceBox.ToolTip = string.IsNullOrWhiteSpace(attribution) ? null : attribution;
+        DetailSourceBox.Text = ByteFormatter.ToSingleLine(localizedAttr);
+        DetailSourceBox.ToolTip = string.IsNullOrWhiteSpace(localizedAttr) ? null : localizedAttr;
         DetailExeBox.Text = exePath;
         DetailParentBox.Text = parentInfo;
         DetailCmdBox.Text = cmd;
-        DetailFilesBox.Text = string.IsNullOrWhiteSpace(files) ? Loc.Get("Loc_NoFiles") : files;
+        DetailFilesBox.Text = string.IsNullOrWhiteSpace(localizedFiles) ? Loc.Get("Loc_NoFiles") : localizedFiles;
 
-        UpdateDynamicContextBox(bits, threatDetails, attribution, exePath, files, processUser);
+        UpdateDynamicContextBox(bits, threatDetails, localizedAttr, exePath, localizedFiles, processUser);
 
         _currentTargets = SourceControlWindow.ParseTargets(attribution);
         UpdateSourceActionUI();
@@ -478,7 +481,7 @@ public partial class MainWindow : Window
     private void UpdateDynamicContextBox(
         string bits,
         string threatDetails,
-        string attribution,
+        string localizedAttribution,
         string exePath,
         string files,
         string processUser)
@@ -546,16 +549,16 @@ public partial class MainWindow : Window
                 else if (needAsyncHash)
                 {
                     sb.AppendLine(Loc.IsRussian ? "SHA-256:    (вычисляется...)" : "SHA-256:    (computing...)");
-                    _ = ComputeAndRefreshSha256Async(exePath, bits, threatDetails, attribution, files, processUser);
+                    _ = ComputeAndRefreshSha256Async(exePath, bits, threatDetails, localizedAttribution, files, processUser);
                 }
             }
             catch { }
         }
 
-        if (!string.IsNullOrWhiteSpace(attribution))
+        if (!string.IsNullOrWhiteSpace(localizedAttribution))
         {
             if (sb.Length > 0) sb.AppendLine();
-            sb.AppendLine(attribution.Trim());
+            sb.AppendLine(localizedAttribution.Trim());
         }
 
         var folderSummary = SummarizeFolders(files);
@@ -595,7 +598,7 @@ public partial class MainWindow : Window
         string exePath,
         string bits,
         string threatDetails,
-        string attribution,
+        string localizedAttribution,
         string files,
         string processUser)
     {
@@ -605,7 +608,7 @@ public partial class MainWindow : Window
         Dispatcher.Invoke(() =>
         {
             if (DetailExeBox.Text.Equals(exePath, StringComparison.OrdinalIgnoreCase))
-                UpdateDynamicContextBox(bits, threatDetails, attribution, exePath, files, processUser);
+                UpdateDynamicContextBox(bits, threatDetails, localizedAttribution, exePath, files, processUser);
         });
     }
 
