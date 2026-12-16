@@ -14,11 +14,11 @@ public sealed class SettingsService
     public string SettingsPath { get; }
     public AppSettings Current { get; private set; }
 
-    public SettingsService()
+    public SettingsService(string? customDirectory = null)
     {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NetDiskWatch");
+        var folder = string.IsNullOrWhiteSpace(customDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetDiskWatch")
+            : customDirectory;
         Directory.CreateDirectory(folder);
         SettingsPath = Path.Combine(folder, "settings.json");
         Current = Load();
@@ -118,7 +118,9 @@ public sealed class SettingsService
 
                 if (!string.IsNullOrWhiteSpace(nameOnly) && nameOnly.Equals(rule, StringComparison.OrdinalIgnoreCase))
                     return true;
-                if (!string.IsNullOrWhiteSpace(nameBase) && nameBase.Equals(Path.GetFileNameWithoutExtension(rule), StringComparison.OrdinalIgnoreCase) && !rule.Contains('\\'))
+                if (!string.IsNullOrWhiteSpace(nameBase) &&
+                    nameBase.Equals(Path.GetFileNameWithoutExtension(rule), StringComparison.OrdinalIgnoreCase) &&
+                    !rule.Contains('\\', StringComparison.Ordinal))
                     return true;
                 if (!string.IsNullOrWhiteSpace(exeName) && exeName.Equals(rule, StringComparison.OrdinalIgnoreCase))
                     return true;

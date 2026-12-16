@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -8,7 +9,7 @@ using Microsoft.Win32;
 
 namespace NetDiskWatch;
 
-public partial class SettingsWindow : Window
+public sealed partial class SettingsWindow : Window
 {
     private readonly SettingsService _settings;
     private readonly DatabaseService _db;
@@ -19,6 +20,10 @@ public partial class SettingsWindow : Window
 
     public SettingsWindow(SettingsService settings, DatabaseService db, ThreatFeedService feeds)
     {
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(feeds);
+
         InitializeComponent();
         ThemeHelper.ApplyWindowIcon(this);
 
@@ -52,7 +57,7 @@ public partial class SettingsWindow : Window
 
         ThreatAlertsCheck.IsChecked = s.ThreatAlertsEnabled;
         LargeAlertCheck.IsChecked = s.LargeDownloadAlertEnabled;
-        LargeAlertMbBox.Text = s.LargeDownloadAlertMb.ToString();
+        LargeAlertMbBox.Text = s.LargeDownloadAlertMb.ToString(CultureInfo.InvariantCulture);
 
         _editableFeeds = new ObservableCollection<ThreatFeedConfig>(
             s.ThreatFeeds.Select(f => new ThreatFeedConfig
@@ -65,35 +70,35 @@ public partial class SettingsWindow : Window
             }));
         FeedsGrid.ItemsSource = _editableFeeds;
 
-        SelectByTag(MinRecordCombo, s.MinRecordBytes.ToString(), 0);
+        SelectByTag(MinRecordCombo, s.MinRecordBytes.ToString(CultureInfo.InvariantCulture), 0);
 
         ExclusionsListBox.Items.Clear();
         foreach (var item in s.ExcludedProcesses.OrderBy(x => x))
             ExclusionsListBox.Items.Add(item);
 
         AutoCompressCheck.IsChecked = s.AutoCompressEnabled;
-        CompressDaysBox.Text = s.CompressOlderThanDays.ToString();
+        CompressDaysBox.Text = s.CompressOlderThanDays.ToString(CultureInfo.InvariantCulture);
         AutoDeleteCheck.IsChecked = s.AutoDeleteEnabled;
-        DeleteDaysBox.Text = s.DeleteOlderThanDays.ToString();
+        DeleteDaysBox.Text = s.DeleteOlderThanDays.ToString(CultureInfo.InvariantCulture);
     }
 
     private void RefreshDbInfo()
     {
         var (count, _, size) = _db.GetStats();
         DbInfoText.Text = Loc.IsRussian
-            ? $"Файл: {_db.DbPath}\nРазмер: {ByteFormatter.Format(size)} | Всего записей: {count}"
-            : $"File: {_db.DbPath}\nSize: {ByteFormatter.Format(size)} | Total records: {count}";
+            ? string.Create(CultureInfo.CurrentCulture, $"Файл: {_db.DbPath}\nРазмер: {ByteFormatter.Format(size)} | Всего записей: {count}")
+            : string.Create(CultureInfo.CurrentCulture, $"File: {_db.DbPath}\nSize: {ByteFormatter.Format(size)} | Total records: {count}");
     }
 
     private void RefreshFeedsInfo()
     {
         var updated = _settings.Current.LastFeedsUpdateUtc.HasValue
-            ? _settings.Current.LastFeedsUpdateUtc.Value.ToLocalTime().ToString("dd.MM HH:mm")
+            ? _settings.Current.LastFeedsUpdateUtc.Value.ToLocalTime().ToString("dd.MM HH:mm", CultureInfo.CurrentCulture)
             : (Loc.IsRussian ? "ещё не обновлялись" : "never");
 
         FeedsStatusText.Text = Loc.IsRussian
-            ? $"В памяти: {_feeds.LoadedDomainsCount:N0} доменов, {_feeds.LoadedIpsCount:N0} IP/подсетей | Обновлено: {updated}"
-            : $"Loaded: {_feeds.LoadedDomainsCount:N0} domains, {_feeds.LoadedIpsCount:N0} IPs/CIDRs | Updated: {updated}";
+            ? string.Create(CultureInfo.CurrentCulture, $"В памяти: {_feeds.LoadedDomainsCount:N0} доменов, {_feeds.LoadedIpsCount:N0} IP/подсетей | Обновлено: {updated}")
+            : string.Create(CultureInfo.CurrentCulture, $"Loaded: {_feeds.LoadedDomainsCount:N0} domains, {_feeds.LoadedIpsCount:N0} IPs/CIDRs | Updated: {updated}");
     }
 
     private static void SelectByTag(ComboBox combo, string tag, int fallbackIndex)
@@ -165,8 +170,8 @@ public partial class SettingsWindow : Window
             RefreshFeedsInfo();
 
             var msg = Loc.IsRussian
-                ? $"Обновление завершено.\nУспешно: {ok}, ошибок: {fail}\n\nДоменов: {_feeds.LoadedDomainsCount:N0}\nIP/подсетей: {_feeds.LoadedIpsCount:N0}"
-                : $"Update finished.\nSucceeded: {ok}, failed: {fail}\n\nDomains: {_feeds.LoadedDomainsCount:N0}\nIPs/CIDRs: {_feeds.LoadedIpsCount:N0}";
+                ? string.Create(CultureInfo.CurrentCulture, $"Обновление завершено.\nУспешно: {ok}, ошибок: {fail}\n\nДоменов: {_feeds.LoadedDomainsCount:N0}\nIP/подсетей: {_feeds.LoadedIpsCount:N0}")
+                : string.Create(CultureInfo.CurrentCulture, $"Update finished.\nSucceeded: {ok}, failed: {fail}\n\nDomains: {_feeds.LoadedDomainsCount:N0}\nIPs/CIDRs: {_feeds.LoadedIpsCount:N0}");
 
             MessageBox.Show(msg, Loc.Get("Loc_SetFeedsTitle"), MessageBoxButton.OK,
                 fail > 0 && ok == 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
@@ -202,8 +207,8 @@ public partial class SettingsWindow : Window
     {
         bool doCompress = AutoCompressCheck.IsChecked == true;
         bool doDelete = AutoDeleteCheck.IsChecked == true;
-        int compDays = int.TryParse(CompressDaysBox.Text, out var cd) && cd > 0 ? cd : 7;
-        int delDays = int.TryParse(DeleteDaysBox.Text, out var dd) && dd > 0 ? dd : 90;
+        int compDays = int.TryParse(CompressDaysBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var cd) && cd > 0 ? cd : 7;
+        int delDays = int.TryParse(DeleteDaysBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var dd) && dd > 0 ? dd : 90;
 
         var (_, _, sizeBefore) = _db.GetStats();
         var (deleted, compFrom, compTo) = _db.RunMaintenance(doCompress, compDays, doDelete, delDays);
@@ -213,8 +218,8 @@ public partial class SettingsWindow : Window
         RefreshDbInfo();
 
         var msg = Loc.IsRussian
-            ? $"Обслуживание завершено!\n\nУдалено записей: {deleted}\nСжато записей: {compFrom} → {compTo}\nРазмер БД: {ByteFormatter.Format(sizeBefore)} → {ByteFormatter.Format(sizeAfter)}"
-            : $"Maintenance completed!\n\nDeleted rows: {deleted}\nCompressed rows: {compFrom} → {compTo}\nDB size: {ByteFormatter.Format(sizeBefore)} → {ByteFormatter.Format(sizeAfter)}";
+            ? string.Create(CultureInfo.CurrentCulture, $"Обслуживание завершено!\n\nУдалено записей: {deleted}\nСжато записей: {compFrom} → {compTo}\nРазмер БД: {ByteFormatter.Format(sizeBefore)} → {ByteFormatter.Format(sizeAfter)}")
+            : string.Create(CultureInfo.CurrentCulture, $"Maintenance completed!\n\nDeleted rows: {deleted}\nCompressed rows: {compFrom} → {compTo}\nDB size: {ByteFormatter.Format(sizeBefore)} → {ByteFormatter.Format(sizeAfter)}");
 
         MessageBox.Show(msg, Loc.Get("Loc_SetDbTitle"), MessageBoxButton.OK, MessageBoxImage.Information);
     }
@@ -254,20 +259,21 @@ public partial class SettingsWindow : Window
         if (ThemeCombo.SelectedItem is ComboBoxItem themeItem)
             s.ThemePreference = themeItem.Tag?.ToString() ?? "System";
 
-        if (MinRecordCombo.SelectedItem is ComboBoxItem minItem && long.TryParse(minItem.Tag?.ToString(), out var minBytes))
+        if (MinRecordCombo.SelectedItem is ComboBoxItem minItem &&
+            long.TryParse(minItem.Tag?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var minBytes))
             s.MinRecordBytes = minBytes;
 
         s.StartMinimized = StartMinimizedCheck.IsChecked == true;
         s.ThreatAlertsEnabled = ThreatAlertsCheck.IsChecked == true;
         s.LargeDownloadAlertEnabled = LargeAlertCheck.IsChecked == true;
-        s.LargeDownloadAlertMb = int.TryParse(LargeAlertMbBox.Text, out var mb) && mb > 0 ? mb : 100;
+        s.LargeDownloadAlertMb = int.TryParse(LargeAlertMbBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var mb) && mb > 0 ? mb : 100;
         s.ThreatFeeds = _editableFeeds.ToList();
 
         s.ExcludedProcesses = ExclusionsListBox.Items.Cast<string>().ToList();
         s.AutoCompressEnabled = AutoCompressCheck.IsChecked == true;
-        s.CompressOlderThanDays = int.TryParse(CompressDaysBox.Text, out var cd) && cd > 0 ? cd : 7;
+        s.CompressOlderThanDays = int.TryParse(CompressDaysBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var cd) && cd > 0 ? cd : 7;
         s.AutoDeleteEnabled = AutoDeleteCheck.IsChecked == true;
-        s.DeleteOlderThanDays = int.TryParse(DeleteDaysBox.Text, out var dd) && dd > 0 ? dd : 90;
+        s.DeleteOlderThanDays = int.TryParse(DeleteDaysBox.Text, NumberStyles.Integer, CultureInfo.InvariantCulture, out var dd) && dd > 0 ? dd : 90;
 
         try
         {

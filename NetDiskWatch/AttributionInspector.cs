@@ -1,12 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
 using System.Runtime.InteropServices;
 using System.Security.Principal;
-using System.Text;
 using Microsoft.Win32;
 using Microsoft.Win32.TaskScheduler;
 
@@ -60,7 +60,7 @@ public sealed class AttributionInspector
                 : TryGetProcessName(parentPid);
 
             if (!string.IsNullOrWhiteSpace(parentName))
-                result.ParentInfo = $"{parentName} (PID: {parentPid})";
+                result.ParentInfo = string.Create(CultureInfo.InvariantCulture, $"{parentName} (PID: {parentPid})");
         }
 
         List<ServiceEntry> services;
@@ -141,7 +141,7 @@ public sealed class AttributionInspector
 
         if (result.Findings.Count == 0)
         {
-            result.Findings.Add("[ИСТОЧНИК] Не найдено в службах, планировщике и автозагрузке (запущено вручную или внутренним механизмом программы).");
+            result.Findings.Add(AttributionFormatter.LegacyManualMarker);
         }
 
         return result;
@@ -241,7 +241,7 @@ public sealed class AttributionInspector
                     var display = obj["DisplayName"]?.ToString() ?? "";
                     var startMode = obj["StartMode"]?.ToString() ?? "";
                     var pathName = obj["PathName"]?.ToString() ?? "";
-                    var pid = obj["ProcessId"] != null ? Convert.ToInt32(obj["ProcessId"]) : 0;
+                    var pid = obj["ProcessId"] != null ? Convert.ToInt32(obj["ProcessId"], CultureInfo.InvariantCulture) : 0;
 
                     if (!string.IsNullOrWhiteSpace(name))
                         list.Add(new ServiceEntry(name, display, startMode, pathName, pid));
@@ -367,7 +367,7 @@ public sealed class AttributionInspector
         if (exeIdx > 0)
             return NormalizePath(trimmed[..(exeIdx + 4)]);
 
-        var firstSpace = trimmed.IndexOf(' ');
+        var firstSpace = trimmed.IndexOf(' ', StringComparison.Ordinal);
         return NormalizePath(firstSpace > 0 ? trimmed[..firstSpace] : trimmed);
     }
 
@@ -409,18 +409,23 @@ public sealed class AttributionInspector
     }
 
     [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern bool QueryFullProcessImageName(IntPtr hProcess, int dwFlags, StringBuilder lpExeName, ref int lpdwSize);
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+    private static extern bool QueryFullProcessImageName(IntPtr hProcess, int dwFlags, [Out] char[] lpExeName, ref int lpdwSize);
 
     [DllImport("kernel32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern IntPtr OpenProcess(uint dwDesiredAccess, bool bInheritHandle, int dwProcessId);
 
     [DllImport("kernel32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern bool CloseHandle(IntPtr hObject);
 
     [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern bool OpenProcessToken(IntPtr ProcessHandle, uint DesiredAccess, out IntPtr TokenHandle);
 
     [DllImport("advapi32.dll", SetLastError = true)]
+    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
     private static extern bool GetTokenInformation(IntPtr TokenHandle, int TokenInformationClass, IntPtr TokenInformation, int TokenInformationLength, out int ReturnLength);
 
     public static string GetFullProcessPath(int pid)
@@ -431,10 +436,10 @@ public sealed class AttributionInspector
 
         try
         {
-            var sb = new StringBuilder(1024);
-            int size = sb.Capacity;
-            if (QueryFullProcessImageName(handle, 0, sb, ref size))
-                return sb.ToString();
+            var buffer = new char[1024];
+            int size = buffer.Length;
+            if (QueryFullProcessImageName(handle, 0, buffer, ref size))
+                return new string(buffer, 0, size);
         }
         finally
         {

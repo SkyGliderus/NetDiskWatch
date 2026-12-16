@@ -14,7 +14,7 @@ using Microsoft.Diagnostics.Tracing.Session;
 
 namespace NetDiskWatch;
 
-public sealed class EtwMonitorService
+public sealed class EtwMonitorService : IDisposable
 {
     private const string SessionName = "NetDiskWatchLiveSession";
 
@@ -64,6 +64,10 @@ public sealed class EtwMonitorService
 
     public EtwMonitorService(DatabaseService db, SettingsService settings, ThreatFeedService feeds)
     {
+        ArgumentNullException.ThrowIfNull(db);
+        ArgumentNullException.ThrowIfNull(settings);
+        ArgumentNullException.ThrowIfNull(feeds);
+
         _db = db;
         _settings = settings;
         _feeds = feeds;
@@ -171,7 +175,7 @@ public sealed class EtwMonitorService
             {
                 try
                 {
-                    await Task.Delay(15000, token);
+                    await Task.Delay(15000, token).ConfigureAwait(false);
                     tick++;
                     if (tick % 4 == 0)
                         RefreshDnsCache();
@@ -193,25 +197,34 @@ public sealed class EtwMonitorService
         }, token);
     }
 
-    public void Stop()
-    {
-        if (_cts == null) return;
+    public void Stop() => Dispose();
 
+    public void Dispose()
+    {
         try
         {
-            _cts.Cancel();
-            _session?.Stop();
-            FlushToDatabase();
-            _etwTask?.Wait(1500);
-            _flushTask?.Wait(1500);
+            if (_cts != null)
+            {
+                _cts.Cancel();
+                _session?.Stop();
+                FlushToDatabase();
+                _etwTask?.Wait(1500);
+                _flushTask?.Wait(1500);
+            }
         }
         catch { }
         finally
         {
-            _session?.Dispose();
-            _session = null;
-            _cts.Dispose();
-            _cts = null;
+            if (_session != null)
+            {
+                _session.Dispose();
+                _session = null;
+            }
+            if (_cts != null)
+            {
+                _cts.Dispose();
+                _cts = null;
+            }
         }
     }
 
@@ -228,7 +241,7 @@ public sealed class EtwMonitorService
         if (last.HasValue && (DateTime.UtcNow - last.Value).TotalHours < 24)
             return;
 
-        try { await _feeds.UpdateAllFeedsAsync(); }
+        try { await _feeds.UpdateAllFeedsAsync().ConfigureAwait(false); }
         catch { }
     }
 
@@ -341,7 +354,7 @@ public sealed class EtwMonitorService
     {
         try
         {
-            var entry = await Dns.GetHostEntryAsync(ip).WaitAsync(TimeSpan.FromMilliseconds(800));
+            var entry = await Dns.GetHostEntryAsync(ip).WaitAsync(TimeSpan.FromMilliseconds(800)).ConfigureAwait(false);
             if (!string.IsNullOrWhiteSpace(entry.HostName) && entry.HostName != ipStr)
                 _ipToDomain.TryAdd(ipStr, entry.HostName);
         }
@@ -494,10 +507,10 @@ public sealed class EtwMonitorService
                 var clientAttr = _inspector.InspectProcess(0, 0, null, item.ProcessPath);
                 foreach (var f in clientAttr.Findings)
                 {
-                    if (!f.StartsWith("[ИСТОЧНИК]"))
+                    if (!f.StartsWith("[ИСТОЧНИК]", StringComparison.Ordinal))
                     {
                         findings.Add($"[BITS-Заказчик] {f}");
-                        if (f.StartsWith("[ПЛАНИРОВЩИК]"))
+                        if (f.StartsWith("[ПЛАНИРОВЩИК]", StringComparison.Ordinal))
                             sourceType = "Планировщик";
                     }
                 }
@@ -515,13 +528,18 @@ public sealed class EtwMonitorService
 
         try
         {
-            var psi = new ProcessStartInfo("wevtutil.exe", "qe Microsoft-Windows-Bits-Client/Operational /c:12 /rd:true /f:xml")
+            var psi = new ProcessStartInfo("wevtutil.exe")
             {
                 RedirectStandardOutput = true,
                 RedirectStandardError = true,
                 UseShellExecute = false,
                 CreateNoWindow = true
             };
+            psi.ArgumentList.Add("qe");
+            psi.ArgumentList.Add("Microsoft-Windows-Bits-Client/Operational");
+            psi.ArgumentList.Add("/c:12");
+            psi.ArgumentList.Add("/rd:true");
+            psi.ArgumentList.Add("/f:xml");
 
             using var p = Process.Start(psi);
             if (p == null) return _cachedBitsLog;

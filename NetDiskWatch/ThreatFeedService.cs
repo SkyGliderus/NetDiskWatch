@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net;
@@ -28,13 +29,13 @@ public sealed class ThreatFeedService
     public int LoadedDomainsCount { get; private set; }
     public int LoadedIpsCount { get; private set; }
 
-    public ThreatFeedService(SettingsService settings)
+    public ThreatFeedService(SettingsService settings, string? customCacheDir = null)
     {
+        ArgumentNullException.ThrowIfNull(settings);
         _settings = settings;
-        _cacheDir = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NetDiskWatch",
-            "feeds");
+        _cacheDir = string.IsNullOrWhiteSpace(customCacheDir)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetDiskWatch", "feeds")
+            : customCacheDir;
         Directory.CreateDirectory(_cacheDir);
         ReloadFromCache();
     }
@@ -47,10 +48,11 @@ public sealed class ThreatFeedService
         using var handler = new HttpClientHandler
         {
             AutomaticDecompression = DecompressionMethods.All,
-            AllowAutoRedirect = true
+            AllowAutoRedirect = true,
+            CheckCertificateRevocationList = true
         };
         using var http = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(60) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) NetDiskWatch/2.1");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("Mozilla/5.0 (Windows NT 10.0; Win64; x64) NetDiskWatch/1.0");
 
         foreach (var feed in _settings.Current.ThreatFeeds)
         {
@@ -71,19 +73,25 @@ public sealed class ThreatFeedService
                     continue;
                 }
 
-                using var resp = await http.GetAsync(feed.Url);
-                if (!resp.IsSuccessStatusCode)
+                if (!Uri.TryCreate(feed.Url, UriKind.Absolute, out var feedUri))
                 {
-                    feed.LastStatus = $"HTTP {(int)resp.StatusCode}";
+                    feed.LastStatus = "Неверный URL";
                     fail++;
                     continue;
                 }
 
-                // Стримим сразу в файл на диск, не держа весь текст в строке ОЗУ
-                await using (var netStream = await resp.Content.ReadAsStreamAsync())
+                using var resp = await http.GetAsync(feedUri).ConfigureAwait(false);
+                if (!resp.IsSuccessStatusCode)
+                {
+                    feed.LastStatus = string.Create(CultureInfo.InvariantCulture, $"HTTP {(int)resp.StatusCode}");
+                    fail++;
+                    continue;
+                }
+
+                await using (var netStream = await resp.Content.ReadAsStreamAsync().ConfigureAwait(false))
                 await using (var fs = File.Create(cacheFile))
                 {
-                    await netStream.CopyToAsync(fs);
+                    await netStream.CopyToAsync(fs).ConfigureAwait(false);
                 }
 
                 feed.LastStatus = "Скачано";
@@ -151,7 +159,7 @@ public sealed class ThreatFeedService
                 }
 
                 if (addedFromThisFeed > 0 || string.IsNullOrWhiteSpace(feed.LastStatus) || feed.LastStatus == "Скачано" || feed.LastStatus == "Откл")
-                    feed.LastStatus = $"OK: {addedFromThisFeed:N0}";
+                    feed.LastStatus = string.Create(CultureInfo.CurrentCulture, $"OK: {addedFromThisFeed:N0}");
             }
             catch
             {
@@ -173,7 +181,6 @@ public sealed class ThreatFeedService
             LoadedIpsCount = ips.Count + cidrs.Count;
         }
 
-        // Отдаём освободившийся временный резерв памяти системе
         GC.Collect(2, GCCollectionMode.Aggressive, blocking: true, compacting: true);
     }
 
@@ -274,7 +281,6 @@ public sealed class ThreatFeedService
         if (line.StartsWith("||"))
             line = line[2..].TrimEnd(['^', '/']);
 
-        // Разбираем первый (и при hosts-формате второй) токен без создания строк
         int sepIdx = line.IndexOfAny(' ', '\t');
         ReadOnlySpan<char> token;
         if (sepIdx > 0)
@@ -304,7 +310,6 @@ public sealed class ThreatFeedService
 
         if (token.IsEmpty) return false;
 
-        // CIDR
         int slashIdx = token.IndexOf('/');
         if (slashIdx > 0 &&
             IPAddress.TryParse(token[..slashIdx], out var netIp) &&
@@ -318,7 +323,6 @@ public sealed class ThreatFeedService
             return true;
         }
 
-        // Одиночный IP
         if (IPAddress.TryParse(token, out var singleIp))
         {
             if (!IPAddress.IsLoopback(singleIp))
@@ -329,7 +333,6 @@ public sealed class ThreatFeedService
             return false;
         }
 
-        // Домен -> 64-битный хеш в нижнем регистре (0 байт аллокаций!)
         if (token.Contains('.') && !token.Contains('/'))
         {
             ulong hash = ComputeFnv1a64Lower(token);

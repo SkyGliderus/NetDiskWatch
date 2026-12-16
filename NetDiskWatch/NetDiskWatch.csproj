@@ -9,7 +9,9 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
-    <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <EnableNETAnalyzers>true</EnableNETAnalyzers>
+    <AnalysisLevel>latest-all</AnalysisLevel>
+    <NoWarn>$(NoWarn);WPF0001;CA1515;CA1002;CA2227;CA1303;CA1308;CA2007;CA1031;CA1822;CA1805;NU1603</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>

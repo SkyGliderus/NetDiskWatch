@@ -11,9 +11,8 @@ using Microsoft.Win32;
 
 namespace NetDiskWatch;
 
-public partial class App : Application
+public sealed partial class App : Application, IDisposable
 {
-    // СЮДА ВСТАВЬ СВОЮ ССЫЛКУ НА YOOMONEY (или страницу поддержки)
     public const string SupportUrl = "https://boosty.to/skygliderus/donate";
 
     private const string MutexName = @"Local\NetDiskWatch_SingleInstance_Mutex";
@@ -48,6 +47,12 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        Dispose();
+        base.OnExit(e);
+    }
+
+    public void Dispose()
+    {
         WakeEvent?.Dispose();
         WakeEvent = null;
         if (_instanceMutex != null)
@@ -56,7 +61,6 @@ public partial class App : Application
             _instanceMutex.Dispose();
             _instanceMutex = null;
         }
-        base.OnExit(e);
     }
 }
 
@@ -70,6 +74,8 @@ public static class Loc
         IsRussian = pref.Equals("ru", StringComparison.OrdinalIgnoreCase) ||
                     (pref.Equals("Auto", StringComparison.OrdinalIgnoreCase) &&
                      CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("ru", StringComparison.OrdinalIgnoreCase));
+
+        if (Application.Current == null) return;
 
         var sourceUri = new Uri(IsRussian ? "Strings.ru.xaml" : "Strings.en.xaml", UriKind.Relative);
         var merged = Application.Current.Resources.MergedDictionaries;
@@ -87,14 +93,14 @@ public static class Loc
     public static string Format(string key, params object[] args)
     {
         var fmt = Get(key);
-        try { return string.Format(fmt, args); }
+        try { return string.Format(CultureInfo.CurrentCulture, fmt, args); }
         catch { return fmt; }
     }
 }
 
 public static class ThemeHelper
 {
-    private static ImageSource? _cachedWindowIcon;
+    private static BitmapSource? _cachedWindowIcon;
     private static System.Drawing.Icon? _cachedTrayIcon;
 
     public static bool IsFluentActive { get; private set; }
@@ -111,7 +117,7 @@ public static class ThemeHelper
             _ => ThemeMode.System
         };
 
-        ThemeMode actualMode = ThemeMode.None;
+        ThemeMode actualMode;
         try
         {
             Application.Current.ThemeMode = targetMode;
@@ -197,6 +203,7 @@ public static class ThemeHelper
 
     public static void ApplyWindowIcon(Window window)
     {
+        ArgumentNullException.ThrowIfNull(window);
         try
         {
             _cachedWindowIcon ??= LoadWindowIcon();
@@ -222,7 +229,7 @@ public static class ThemeHelper
         return System.Drawing.SystemIcons.Shield;
     }
 
-    private static ImageSource? LoadWindowIcon()
+    private static BitmapSource? LoadWindowIcon()
     {
         var icon = GetTrayIcon();
         return Imaging.CreateBitmapSourceFromHIcon(

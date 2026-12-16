@@ -1,14 +1,19 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Text.Json;
+using System.Diagnostics.CodeAnalysis;
 
 namespace NetDiskWatch;
 
 public sealed class ThreatFeedConfig
 {
     public string Name { get; set; } = "";
+
+    [SuppressMessage("Design", "CA1056:URI-like properties should not be strings", Justification = "Supports both URLs and local file paths in UI")]
     public string Url { get; set; } = "";
+
     public bool Enabled { get; set; } = true;
     public string Color { get; set; } = "Red";
     public string LastStatus { get; set; } = "";
@@ -21,7 +26,7 @@ public sealed class AppSettings
     public long MinRecordBytes { get; set; } = 16 * 1024;
     public List<string> ExcludedProcesses { get; set; } = new();
     public List<string> BrowserProcesses { get; set; } = CreateDefaultBrowsers();
-    public bool StartMinimized { get; set; } = false;
+    public bool StartMinimized { get; set; }
     public bool AutoCompressEnabled { get; set; } = true;
     public int CompressOlderThanDays { get; set; } = 7;
     public bool AutoDeleteEnabled { get; set; } = true;
@@ -139,7 +144,7 @@ public sealed class ActivityRecord
     public string ThreatDetails { get; set; } = "";
 
     public DateTime TimestampLocal => DateTimeOffset.FromUnixTimeSeconds(TimestampUnix).LocalDateTime;
-    public string TimeFormatted => TimestampLocal.ToString("dd.MM.yyyy HH:mm:ss");
+    public string TimeFormatted => TimestampLocal.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.CurrentCulture);
     public string DownloadedFormatted => ByteFormatter.Format(BytesDownloaded);
     public string WrittenFormatted => ByteFormatter.Format(BytesWritten);
     public string DisplayApp => string.IsNullOrWhiteSpace(Publisher) ? ProcessName : $"{ProcessName} ({Publisher})";
@@ -175,7 +180,7 @@ public sealed class ProcessSummaryRow
     public string ThreatColor { get; set; } = "";
     public string ThreatDetails { get; set; } = "";
 
-    public string TimeFormatted => LastSeenLocal.ToString("dd.MM.yyyy HH:mm:ss");
+    public string TimeFormatted => LastSeenLocal.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.CurrentCulture);
     public string DownloadedFormatted => ByteFormatter.Format(TotalDownloaded);
     public string WrittenFormatted => ByteFormatter.Format(TotalWritten);
     public string DisplayApp => string.IsNullOrWhiteSpace(Publisher) ? ProcessName : $"{ProcessName} ({Publisher})";
@@ -196,7 +201,7 @@ public sealed class HistogramBucket
     public bool IsSelected { get; set; }
 
     public string TooltipText =>
-        $"{StartLocal:dd.MM HH:mm} – {EndLocal:HH:mm}\n{Loc.Get("Loc_HistTipDownloaded")}: {ByteFormatter.Format(TotalBytes)}" +
+        string.Create(CultureInfo.CurrentCulture, $"{StartLocal:dd.MM HH:mm} – {EndLocal:HH:mm}\n{Loc.Get("Loc_HistTipDownloaded")}: {ByteFormatter.Format(TotalBytes)}") +
         (string.IsNullOrWhiteSpace(TopProcess) ? "" : $"\n{Loc.Get("Loc_HistTipTop")}: {TopProcess}");
 }
 
@@ -212,25 +217,25 @@ public static class AttributionFormatter
         if (raw.Trim() == LegacyManualMarker)
         {
             return Loc.IsRussian
-                ? "[ВРУЧНУЮ] Внутренний запуск (в службах, планировщике и автозагрузке не найдено)"
-                : "[MANUAL] Internal launch (no service, scheduled task, or autorun found)";
+                ? "Вручную / внутренний запуск (в службах, планировщике и автозагрузке не найдено)"
+                : "Manual / internal launch (no service, scheduled task, or autorun found)";
         }
 
         if (Loc.IsRussian) return raw;
 
         return raw
-            .Replace("[BITS-Заказчик]", "[BITS-Client]")
-            .Replace("[СЛУЖБА]", "[SERVICE]")
-            .Replace("| Тип запуска:", "| Start:")
-            .Replace("| Реестр:", "| Registry:")
-            .Replace("[ПЛАНИРОВЩИК]", "[SCHEDULER]")
-            .Replace("(Вкл, триггер:", "(Enabled, trigger:")
-            .Replace("(Откл, триггер:", "(Disabled, trigger:")
-            .Replace("Без триггера", "No trigger")
-            .Replace("[АВТОЗАГРУЗКА]", "[AUTORUN]")
-            .Replace("Папка Автозагрузка (User)", "Startup folder (User)")
-            .Replace("Папка Автозагрузка (All Users)", "Startup folder (All Users)")
-            .Replace(LegacyManualMarker, "[MANUAL] Internal launch(no service, scheduled task, or autorun found)");
+            .Replace("[BITS-Заказчик]", "[BITS-Client]", StringComparison.Ordinal)
+            .Replace("[СЛУЖБА]", "[SERVICE]", StringComparison.Ordinal)
+            .Replace("| Тип запуска:", "| Start:", StringComparison.Ordinal)
+            .Replace("| Реестр:", "| Registry:", StringComparison.Ordinal)
+            .Replace("[ПЛАНИРОВЩИК]", "[SCHEDULER]", StringComparison.Ordinal)
+            .Replace("(Вкл, триггер:", "(Enabled, trigger:", StringComparison.Ordinal)
+            .Replace("(Откл, триггер:", "(Disabled, trigger:", StringComparison.Ordinal)
+            .Replace("Без триггера", "No trigger", StringComparison.Ordinal)
+            .Replace("[АВТОЗАГРУЗКА]", "[AUTORUN]", StringComparison.Ordinal)
+            .Replace("Папка Автозагрузка (User)", "Startup folder (User)", StringComparison.Ordinal)
+            .Replace("Папка Автозагрузка (All Users)", "Startup folder (All Users)", StringComparison.Ordinal)
+            .Replace(LegacyManualMarker, "Manual / internal launch (no service, scheduled task, or autorun found)", StringComparison.Ordinal);
     }
 
     public static string LocalizeFileUnits(string? files)
@@ -239,16 +244,16 @@ public static class AttributionFormatter
         if (Loc.IsRussian)
         {
             return files
-                .Replace(" B)", " Б)")
-                .Replace(" KB)", " КБ)")
-                .Replace(" MB)", " МБ)")
-                .Replace(" GB)", " ГБ)");
+                .Replace(" B)", " Б)", StringComparison.Ordinal)
+                .Replace(" KB)", " КБ)", StringComparison.Ordinal)
+                .Replace(" MB)", " МБ)", StringComparison.Ordinal)
+                .Replace(" GB)", " ГБ)", StringComparison.Ordinal);
         }
         return files
-            .Replace(" Б)", " B)")
-            .Replace(" КБ)", " KB)")
-            .Replace(" МБ)", " MB)")
-            .Replace(" ГБ)", " GB)");
+            .Replace(" Б)", " B)", StringComparison.Ordinal)
+            .Replace(" КБ)", " KB)", StringComparison.Ordinal)
+            .Replace(" МБ)", " MB)", StringComparison.Ordinal)
+            .Replace(" ГБ)", " GB)", StringComparison.Ordinal);
     }
 }
 
@@ -319,10 +324,10 @@ public static class ByteFormatter
 {
     public static string Format(long bytes)
     {
-        if (bytes < 1024) return $"{bytes} {Loc.Get("Loc_UnitB")}";
-        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} {Loc.Get("Loc_UnitKB")}";
-        if (bytes < 1024L * 1024 * 1024) return $"{bytes / (1024.0 * 1024.0):F2} {Loc.Get("Loc_UnitMB")}";
-        return $"{bytes / (1024.0 * 1024.0 * 1024.0):F2} {Loc.Get("Loc_UnitGB")}";
+        if (bytes < 1024) return string.Create(CultureInfo.CurrentCulture, $"{bytes} {Loc.Get("Loc_UnitB")}");
+        if (bytes < 1024 * 1024) return string.Create(CultureInfo.CurrentCulture, $"{bytes / 1024.0:F1} {Loc.Get("Loc_UnitKB")}");
+        if (bytes < 1024L * 1024 * 1024) return string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024.0):F2} {Loc.Get("Loc_UnitMB")}");
+        return string.Create(CultureInfo.CurrentCulture, $"{bytes / (1024.0 * 1024.0 * 1024.0):F2} {Loc.Get("Loc_UnitGB")}");
     }
 
     public static string ToSingleLine(string? text)

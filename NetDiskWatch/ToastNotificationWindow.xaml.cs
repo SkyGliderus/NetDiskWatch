@@ -9,7 +9,7 @@ using System.Windows.Threading;
 
 namespace NetDiskWatch;
 
-public partial class ToastNotificationWindow : Window
+public sealed partial class ToastNotificationWindow : Window
 {
     private static readonly List<ToastNotificationWindow> ActiveToasts = new();
 
@@ -48,9 +48,10 @@ public partial class ToastNotificationWindow : Window
 
     public static void ShowToast(ToastAlertEventArgs args, Action onClickAction)
     {
+        ArgumentNullException.ThrowIfNull(args);
+        ArgumentNullException.ThrowIfNull(onClickAction);
         if (Application.Current == null) return;
 
-        // Не плодим больше 3 уведомлений одновременно
         while (ActiveToasts.Count >= 3)
         {
             var oldest = ActiveToasts[0];
@@ -68,7 +69,6 @@ public partial class ToastNotificationWindow : Window
         var area = SystemParameters.WorkArea;
         double targetLeft = area.Right - Width - 12;
 
-        // Считаем смещение вверх, чтобы уведомления не перекрывали друг друга
         double stackedHeight = ActiveToasts
             .Where(t => t != this && t.IsLoaded)
             .Sum(t => t.ActualHeight + 4);

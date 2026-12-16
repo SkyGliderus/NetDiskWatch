@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using Microsoft.Data.Sqlite;
@@ -10,11 +11,11 @@ public sealed class DatabaseService
 {
     public string DbPath { get; }
 
-    public DatabaseService()
+    public DatabaseService(string? customDirectory = null)
     {
-        var folder = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "NetDiskWatch");
+        var folder = string.IsNullOrWhiteSpace(customDirectory)
+            ? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NetDiskWatch")
+            : customDirectory;
         Directory.CreateDirectory(folder);
         DbPath = Path.Combine(folder, "history.db");
         Initialize();
@@ -54,29 +55,62 @@ public sealed class DatabaseService
             """;
         cmd.ExecuteNonQuery();
 
-        EnsureColumnExists(conn, "ActivitySlices", "Protocols", "TEXT NOT NULL DEFAULT ''");
-        EnsureColumnExists(conn, "ActivitySlices", "EndpointsJson", "TEXT NOT NULL DEFAULT ''");
-        EnsureColumnExists(conn, "ActivitySlices", "SliceCount", "INTEGER NOT NULL DEFAULT 1");
-        EnsureColumnExists(conn, "ActivitySlices", "IsCompressed", "INTEGER NOT NULL DEFAULT 0");
-        EnsureColumnExists(conn, "ActivitySlices", "ThreatColor", "TEXT NOT NULL DEFAULT ''");
-        EnsureColumnExists(conn, "ActivitySlices", "ThreatDetails", "TEXT NOT NULL DEFAULT ''");
-        EnsureColumnExists(conn, "ActivitySlices", "ProcessUser", "TEXT NOT NULL DEFAULT ''");
+        MigrateColumns(conn);
     }
 
-    private static void EnsureColumnExists(SqliteConnection conn, string table, string column, string definition)
+    private static void MigrateColumns(SqliteConnection conn)
     {
-        using var check = conn.CreateCommand();
-        check.CommandText = $"PRAGMA table_info({table});";
-        using var reader = check.ExecuteReader();
-        while (reader.Read())
+        var existing = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        using (var check = conn.CreateCommand())
         {
-            if (reader.GetString(1).Equals(column, StringComparison.OrdinalIgnoreCase))
-                return;
+            check.CommandText = "PRAGMA table_info(ActivitySlices);";
+            using var reader = check.ExecuteReader();
+            while (reader.Read())
+                existing.Add(reader.GetString(1));
         }
 
-        using var alter = conn.CreateCommand();
-        alter.CommandText = $"ALTER TABLE {table} ADD COLUMN {column} {definition};";
-        alter.ExecuteNonQuery();
+        if (!existing.Contains("Protocols"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN Protocols TEXT NOT NULL DEFAULT '';";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("EndpointsJson"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN EndpointsJson TEXT NOT NULL DEFAULT '';";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("SliceCount"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN SliceCount INTEGER NOT NULL DEFAULT 1;";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("IsCompressed"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN IsCompressed INTEGER NOT NULL DEFAULT 0;";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("ThreatColor"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN ThreatColor TEXT NOT NULL DEFAULT '';";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("ThreatDetails"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN ThreatDetails TEXT NOT NULL DEFAULT '';";
+            c.ExecuteNonQuery();
+        }
+        if (!existing.Contains("ProcessUser"))
+        {
+            using var c = conn.CreateCommand();
+            c.CommandText = "ALTER TABLE ActivitySlices ADD COLUMN ProcessUser TEXT NOT NULL DEFAULT '';";
+            c.ExecuteNonQuery();
+        }
     }
 
     private SqliteConnection CreateConnection()
@@ -88,6 +122,7 @@ public sealed class DatabaseService
 
     public void InsertBatch(IEnumerable<ActivityRecord> records)
     {
+        ArgumentNullException.ThrowIfNull(records);
         var list = records.ToList();
         if (list.Count == 0) return;
 
@@ -206,8 +241,10 @@ public sealed class DatabaseService
 
     public List<ProcessSummaryRow> BuildSummaries(List<ActivityRecord> records, long minTotalBytes)
     {
+        ArgumentNullException.ThrowIfNull(records);
+
         return records
-            .GroupBy(r => GetProcessGroupKey(r))
+            .GroupBy(GetProcessGroupKey)
             .Select(g =>
             {
                 var ordered = g.OrderByDescending(x => x.TimestampUnix).ToList();
@@ -287,6 +324,8 @@ public sealed class DatabaseService
 
     public List<HistogramBucket> BuildHistogram(List<ActivityRecord> records, DateTime fromLocal, DateTime toLocal)
     {
+        ArgumentNullException.ThrowIfNull(records);
+
         var span = toLocal - fromLocal;
         TimeSpan step;
         string format;
@@ -329,7 +368,7 @@ public sealed class DatabaseService
             {
                 StartLocal = cursor,
                 EndLocal = next,
-                Label = cursor.ToString(format),
+                Label = cursor.ToString(format, CultureInfo.CurrentCulture),
                 TotalBytes = total,
                 TopProcess = top
             });

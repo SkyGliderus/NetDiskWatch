@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Management;
@@ -33,7 +34,7 @@ public sealed class SourceTarget
     };
 }
 
-public partial class SourceControlWindow : Window
+public sealed partial class SourceControlWindow : Window
 {
     private static readonly HashSet<string> CoreWindowsServices = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -44,6 +45,8 @@ public partial class SourceControlWindow : Window
 
     public SourceControlWindow(List<SourceTarget> targets, SourceTargetKind? preferredKind = null)
     {
+        ArgumentNullException.ThrowIfNull(targets);
+
         InitializeComponent();
         ThemeHelper.ApplyWindowIcon(this);
 
@@ -160,23 +163,25 @@ public partial class SourceControlWindow : Window
                 ? (Loc.IsRussian ? "Отключить задачу" : "Disable task")
                 : (Loc.IsRussian ? "Включить задачу" : "Enable task");
 
-            var triggers = string.Join(", ", task.Definition.Triggers.Select(t => t.ToString()));
+            var triggers = string.Join(", ", task.Definition.Triggers.Select(t => t.ToString(CultureInfo.CurrentCulture)));
             var actions = string.Join("\n", task.Definition.Actions.OfType<ExecAction>().Select(a => $"{a.Path} {a.Arguments}".Trim()));
+            var nextRun = task.NextRunTime == DateTime.MinValue ? "—" : task.NextRunTime.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.CurrentCulture);
+            var lastRun = task.LastRunTime.ToString("dd.MM.yyyy HH:mm:ss", CultureInfo.CurrentCulture);
 
             DetailsBox.Text = Loc.IsRussian
                 ? $"""
                   Путь:       {task.Path}
                   Состояние:  {(task.Enabled ? "Включена" : "Отключена")} ({task.State})
-                  Посл. пуск: {task.LastRunTime:dd.MM.yyyy HH:mm:ss}
-                  След. пуск: {(task.NextRunTime == DateTime.MinValue ? "—" : task.NextRunTime.ToString("dd.MM.yyyy HH:mm:ss"))}
+                  Посл. пуск: {lastRun}
+                  След. пуск: {nextRun}
                   Триггеры:   {triggers}
                   Действие:   {actions}
                   """
                 : $"""
                   Path:       {task.Path}
                   State:      {(task.Enabled ? "Enabled" : "Disabled")} ({task.State})
-                  Last run:   {task.LastRunTime:dd.MM.yyyy HH:mm:ss}
-                  Next run:   {(task.NextRunTime == DateTime.MinValue ? "—" : task.NextRunTime.ToString("dd.MM.yyyy HH:mm:ss"))}
+                  Last run:   {lastRun}
+                  Next run:   {nextRun}
                   Triggers:   {triggers}
                   Action:     {actions}
                   """;
@@ -202,7 +207,7 @@ public partial class SourceControlWindow : Window
 
         try
         {
-            using var obj = new ManagementObject($"Win32_Service.Name='{serviceName.Replace("'", "''")}'");
+            using var obj = new ManagementObject($"Win32_Service.Name='{serviceName.Replace("'", "''", StringComparison.Ordinal)}'");
             obj.Get();
 
             var display = obj["DisplayName"]?.ToString() ?? serviceName;
@@ -282,20 +287,23 @@ public partial class SourceControlWindow : Window
                 task.Enabled = desiredState;
             }
 
-            // Проверяем, применилось ли изменение; если нет — пробуем через schtasks.exe
             using (var verifyTs = new TaskService())
             {
                 var verified = verifyTs.GetTask(target.Id);
                 if (verified != null && verified.Enabled != desiredState)
                 {
-                    var actionFlag = desiredState ? "/ENABLE" : "/DISABLE";
-                    var psi = new ProcessStartInfo("schtasks.exe", $"/Change /TN \"{target.Id}\" {actionFlag}")
+                    var psi = new ProcessStartInfo("schtasks.exe")
                     {
                         RedirectStandardOutput = true,
                         RedirectStandardError = true,
                         UseShellExecute = false,
                         CreateNoWindow = true
                     };
+                    psi.ArgumentList.Add("/Change");
+                    psi.ArgumentList.Add("/TN");
+                    psi.ArgumentList.Add(target.Id);
+                    psi.ArgumentList.Add(desiredState ? "/ENABLE" : "/DISABLE");
+
                     using var p = Process.Start(psi);
                     if (p != null)
                     {
@@ -327,18 +335,20 @@ public partial class SourceControlWindow : Window
 
         try
         {
-            using var obj = new ManagementObject($"Win32_Service.Name='{target.Id.Replace("'", "''")}'");
+            using var obj = new ManagementObject($"Win32_Service.Name='{target.Id.Replace("'", "''", StringComparison.Ordinal)}'");
             obj.Get();
             var state = obj["State"]?.ToString() ?? "";
             bool isRunning = state.Equals("Running", StringComparison.OrdinalIgnoreCase);
 
             var res = obj.InvokeMethod(isRunning ? "StopService" : "StartService", null);
-            uint code = res != null ? Convert.ToUInt32(res) : 0;
+            uint code = res != null ? Convert.ToUInt32(res, CultureInfo.InvariantCulture) : 0;
             if (code != 0)
             {
                 MessageBox.Show(
-                    Loc.IsRussian ? $"Служба вернула код: {code} (возможно, защищена системой или занята)." : $"Service returned code: {code}",
-                    "NetDiskWatch", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    Loc.IsRussian
+                                        ? string.Create(CultureInfo.CurrentCulture, $"Служба вернула код: {code} (возможно, защищена системой или занята).")
+                                        : string.Create(CultureInfo.CurrentCulture, $"Service returned code: {code}"),
+                                    "NetDiskWatch", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
 
             System.Threading.Thread.Sleep(400);
@@ -357,14 +367,16 @@ public partial class SourceControlWindow : Window
 
         try
         {
-            using var obj = new ManagementObject($"Win32_Service.Name='{target.Id.Replace("'", "''")}'");
+            using var obj = new ManagementObject($"Win32_Service.Name='{target.Id.Replace("'", "''", StringComparison.Ordinal)}'");
             var res = obj.InvokeMethod("ChangeStartMode", new object[] { mode });
-            uint code = res != null ? Convert.ToUInt32(res) : 0;
+            uint code = res != null ? Convert.ToUInt32(res, CultureInfo.InvariantCulture) : 0;
             if (code != 0)
             {
                 MessageBox.Show(
-                    Loc.IsRussian ? $"Не удалось сменить тип запуска (код: {code})." : $"Failed to change startup mode (code: {code}).",
-                    "NetDiskWatch", MessageBoxButton.OK, MessageBoxImage.Warning);
+                                    Loc.IsRussian
+                                        ? string.Create(CultureInfo.CurrentCulture, $"Не удалось сменить тип запуска (код: {code}).")
+                                        : string.Create(CultureInfo.CurrentCulture, $"Failed to change startup mode (code: {code})."),
+                                    "NetDiskWatch", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
             RefreshCurrentTarget();
         }

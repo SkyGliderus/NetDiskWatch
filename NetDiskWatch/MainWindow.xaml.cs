@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
@@ -17,12 +18,14 @@ using Forms = System.Windows.Forms;
 
 namespace NetDiskWatch;
 
-public partial class MainWindow : Window
+public sealed partial class MainWindow : Window, IDisposable
 {
     private readonly Forms.NotifyIcon _trayIcon;
+    private readonly Forms.ContextMenuStrip _trayMenu;
     private readonly Forms.ToolStripMenuItem _trayOpenItem;
     private readonly Forms.ToolStripMenuItem _trayPauseItem;
     private readonly Forms.ToolStripMenuItem _trayExitItem;
+    private readonly Forms.ToolStripSeparator _traySeparator;
     private readonly DatabaseService _db;
     private readonly SettingsService _settings;
     private readonly ThreatFeedService _feeds;
@@ -32,6 +35,7 @@ public partial class MainWindow : Window
 
     private bool _isInitialized;
     private bool _isExiting;
+    private bool _isDisposed;
     private bool _suppressSelectionUpdate;
     private string? _lastDetailSignature;
     private HistogramBucket? _selectedBucket;
@@ -47,9 +51,9 @@ public partial class MainWindow : Window
         _feeds = new ThreatFeedService(_settings);
         _monitor = new EtwMonitorService(_db, _settings, _feeds);
 
-        _monitor.BatchFlushed += (_, _) => Dispatcher.Invoke(OnBackgroundBatchFlushed);
+        _monitor.BatchFlushed += (_, _) => SafeUiInvoke(OnBackgroundBatchFlushed);
         _monitor.AlertTriggered += (_, args) =>
-            Dispatcher.Invoke(() => ToastNotificationWindow.ShowToast(args, ShowMainWindow));
+            SafeUiInvoke(() => ToastNotificationWindow.ShowToast(args, ShowMainWindow));
 
         Application.Current.SessionEnding += OnSessionEnding;
         SystemEvents.PowerModeChanged += OnPowerModeChanged;
@@ -58,7 +62,7 @@ public partial class MainWindow : Window
         {
             _wakeRegistration = ThreadPool.RegisterWaitForSingleObject(
                 App.WakeEvent,
-                (_, _) => Dispatcher.Invoke(ShowMainWindow),
+                (_, _) => SafeUiInvoke(ShowMainWindow),
                 null,
                 -1,
                 false);
@@ -67,21 +71,22 @@ public partial class MainWindow : Window
         _trayIcon = new Forms.NotifyIcon
         {
             Icon = ThemeHelper.GetTrayIcon(),
-            Text = "NetDiskWatch",
+            Text = Loc.Get("Loc_AppTitle"),
             Visible = true
         };
 
-        var menu = new Forms.ContextMenuStrip();
+        _trayMenu = new Forms.ContextMenuStrip();
         _trayOpenItem = new Forms.ToolStripMenuItem(Loc.Get("Loc_TrayOpen"), null, (_, _) => ShowMainWindow());
         _trayPauseItem = new Forms.ToolStripMenuItem(Loc.Get("Loc_TrayPause"), null, (_, _) => TogglePause());
+        _traySeparator = new Forms.ToolStripSeparator();
         _trayExitItem = new Forms.ToolStripMenuItem(Loc.Get("Loc_TrayExit"), null, (_, _) => ExitApp());
 
-        menu.Items.Add(_trayOpenItem);
-        menu.Items.Add(_trayPauseItem);
-        menu.Items.Add(new Forms.ToolStripSeparator());
-        menu.Items.Add(_trayExitItem);
+        _trayMenu.Items.Add(_trayOpenItem);
+        _trayMenu.Items.Add(_trayPauseItem);
+        _trayMenu.Items.Add(_traySeparator);
+        _trayMenu.Items.Add(_trayExitItem);
 
-        _trayIcon.ContextMenuStrip = menu;
+        _trayIcon.ContextMenuStrip = _trayMenu;
         _trayIcon.DoubleClick += (_, _) => ShowMainWindow();
 
         _isInitialized = true;
@@ -97,6 +102,16 @@ public partial class MainWindow : Window
             WindowState = WindowState.Minimized;
             Hide();
         }
+    }
+
+    private void SafeUiInvoke(Action action)
+    {
+        if (_isExiting || _isDisposed || Dispatcher.HasShutdownStarted || Dispatcher.HasShutdownFinished)
+            return;
+
+        try { Dispatcher.Invoke(action); }
+        catch (TaskCanceledException) { }
+        catch (OperationCanceledException) { }
     }
 
     private void ApplyLocalizedHeaders()
@@ -241,7 +256,8 @@ public partial class MainWindow : Window
 
     private long GetMinBytesFilter()
     {
-        if (MinSizeCombo.SelectedItem is ComboBoxItem item && long.TryParse(item.Tag?.ToString(), out var val))
+        if (MinSizeCombo.SelectedItem is ComboBoxItem item &&
+            long.TryParse(item.Tag?.ToString(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var val))
             return val;
         return 0;
     }
@@ -293,7 +309,10 @@ public partial class MainWindow : Window
 
         var periodTotal = filteredRecords.Sum(r => r.BytesDownloaded);
         HistogramTitleText.Text = _selectedBucket != null
-            ? Loc.Format("Loc_HistogramBucket", _selectedBucket.StartLocal.ToString("dd.MM HH:mm"), _selectedBucket.EndLocal.ToString("HH:mm"), ByteFormatter.Format(periodTotal))
+            ? Loc.Format("Loc_HistogramBucket",
+                _selectedBucket.StartLocal.ToString("dd.MM HH:mm", CultureInfo.CurrentCulture),
+                _selectedBucket.EndLocal.ToString("HH:mm", CultureInfo.CurrentCulture),
+                ByteFormatter.Format(periodTotal))
             : Loc.Format("Loc_HistogramAll", ByteFormatter.Format(periodTotal));
 
         bool isSummary = ModeSummaryRadio.IsChecked == true;
@@ -493,7 +512,7 @@ public partial class MainWindow : Window
         {
             DetailContextTitle.Text = Loc.Get("Loc_DetailBitsTitle");
             if (!string.IsNullOrWhiteSpace(processUser))
-                sb.AppendLine($"{(Loc.IsRussian ? "Запущен от:" : "Run as:")} {processUser}");
+                sb.AppendLine(CultureInfo.CurrentCulture, $"{(Loc.IsRussian ? "Запущен от:" : "Run as:")} {processUser}");
             sb.AppendLine(bits.Trim());
 
             if (!string.IsNullOrWhiteSpace(threatDetails))
@@ -541,11 +560,11 @@ public partial class MainWindow : Window
                 }
 
                 sb.AppendLine(Loc.IsRussian
-                    ? $"Файл:       {ByteFormatter.Format(fi.Length)} | Изменён: {fi.LastWriteTime:dd.MM.yyyy HH:mm}"
-                    : $"Binary:     {ByteFormatter.Format(fi.Length)} | Modified: {fi.LastWriteTime:dd.MM.yyyy HH:mm}");
+                    ? string.Create(CultureInfo.CurrentCulture, $"Файл:       {ByteFormatter.Format(fi.Length)} | Изменён: {fi.LastWriteTime:dd.MM.yyyy HH:mm}")
+                    : string.Create(CultureInfo.CurrentCulture, $"Binary:     {ByteFormatter.Format(fi.Length)} | Modified: {fi.LastWriteTime:dd.MM.yyyy HH:mm}"));
 
                 if (!string.IsNullOrEmpty(cachedHash))
-                    sb.AppendLine($"SHA-256:    {cachedHash}");
+                    sb.AppendLine(CultureInfo.InvariantCulture, $"SHA-256:    {cachedHash}");
                 else if (needAsyncHash)
                 {
                     sb.AppendLine(Loc.IsRussian ? "SHA-256:    (вычисляется...)" : "SHA-256:    (computing...)");
@@ -605,7 +624,7 @@ public partial class MainWindow : Window
         var hash = await Task.Run(() => ComputeSha256(exePath));
         if (string.IsNullOrEmpty(hash)) return;
 
-        Dispatcher.Invoke(() =>
+        SafeUiInvoke(() =>
         {
             if (DetailExeBox.Text.Equals(exePath, StringComparison.OrdinalIgnoreCase))
                 UpdateDynamicContextBox(bits, threatDetails, localizedAttribution, exePath, files, processUser);
@@ -628,7 +647,7 @@ public partial class MainWindow : Window
 
             using var fs = new FileStream(exePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
             var hashBytes = SHA256.HashData(fs);
-            var hash = Convert.ToHexString(hashBytes).ToLowerInvariant();
+            var hash = Convert.ToHexStringLower(hashBytes);
 
             lock (_sha256Cache)
             {
@@ -666,7 +685,7 @@ public partial class MainWindow : Window
         return string.Join("\n", counts
             .OrderByDescending(kv => kv.Value)
             .Take(4)
-            .Select(kv => $"• {kv.Key} ({kv.Value} {unit})"));
+            .Select(kv => string.Create(CultureInfo.CurrentCulture, $"• {kv.Key} ({kv.Value} {unit})")));
     }
 
     private void UpdateSourceActionUI()
@@ -954,17 +973,14 @@ public partial class MainWindow : Window
     private void ExitApp()
     {
         _isExiting = true;
-        Application.Current.SessionEnding -= OnSessionEnding;
-        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-        _wakeRegistration?.Unregister(null);
-        _monitor.Stop();
-        _trayIcon.Visible = false;
-        _trayIcon.Dispose();
+        Dispose();
         Application.Current.Shutdown();
     }
 
     protected override void OnClosing(CancelEventArgs e)
     {
+        ArgumentNullException.ThrowIfNull(e);
+
         if (!_isExiting)
         {
             e.Cancel = true;
@@ -972,11 +988,29 @@ public partial class MainWindow : Window
             return;
         }
 
-        Application.Current.SessionEnding -= OnSessionEnding;
-        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-        _wakeRegistration?.Unregister(null);
-        _monitor.Stop();
-        _trayIcon.Dispose();
+        Dispose();
         base.OnClosing(e);
+    }
+
+    public void Dispose()
+    {
+        if (_isDisposed) return;
+        _isDisposed = true;
+
+        if (Application.Current != null)
+            Application.Current.SessionEnding -= OnSessionEnding;
+        SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+
+        _wakeRegistration?.Unregister(null);
+        _wakeRegistration = null;
+
+        _monitor.Dispose();
+        _trayIcon.Visible = false;
+        _trayIcon.Dispose();
+        _trayOpenItem.Dispose();
+        _trayPauseItem.Dispose();
+        _traySeparator.Dispose();
+        _trayExitItem.Dispose();
+        _trayMenu.Dispose();
     }
 }
