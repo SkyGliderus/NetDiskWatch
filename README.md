@@ -4,6 +4,8 @@ A lightweight, driverless Windows 10/11 background monitor that tracks what prog
 
 Built to hunt down hidden background updaters and silent SSD space eaters.
 
+<img width="1243" height="1101" alt="3_en" src="https://github.com/user-attachments/assets/f46904dd-9f96-46ea-9ed5-9c01fc2d7595" />
+
 ## Features
 - **Driverless Real-Time ETW Monitoring:** captures incoming TCP/UDP (IPv4/IPv6) traffic, disk writes, DNS queries, and BITS transfers via built-in Windows ETW.
 - **Trigger & Source Attribution:** detects Windows Services (including specific services inside `svchost.exe` such as `BITS`, `DoSvc`, `wuauserv`), Task Scheduler jobs, Registry/Startup autoruns, BITS client callers, parent process, and process user account (`SYSTEM` / user).
